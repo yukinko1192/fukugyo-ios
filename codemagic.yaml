@@ -1,0 +1,38 @@
+# Codemagic クラウドビルド設定（副業支援帳 iOS版）
+workflows:
+  ios-release:
+    name: iOS Release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: PachinkoAppStoreConnect
+    environment:
+      groups:
+        - default
+      vars:
+        BUNDLE_ID: "jp.yukinko.fukugyoshiencho"
+        XCODE_PROJECT: "FukugyoShiencho.xcodeproj"
+        XCODE_SCHEME: "FukugyoShiencho"
+      xcode: latest
+    scripts:
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          echo "$CERTIFICATE_KEY" | base64 --decode > /tmp/cert_key.pem
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key @file:/tmp/cert_key.pem \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: Build ipa for distribution
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
