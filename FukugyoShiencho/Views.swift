@@ -159,17 +159,17 @@ struct CalendarView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Button { moveMonth(-1) } label: { Image(systemName: "chevron.left") }
+                Button { moveMonth(-1) } label: { Image(systemName: "chevron.left").font(.title3) }
                 Spacer()
-                Text(month, format: .dateTime.year().month()).font(.headline)
+                Text(month, format: .dateTime.year().month()).font(.title2.bold())
                 Spacer()
-                Button { moveMonth(1) } label: { Image(systemName: "chevron.right") }
+                Button { moveMonth(1) } label: { Image(systemName: "chevron.right").font(.title3) }
             }
             .padding(.horizontal)
             let days = daysInGrid()
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 6) {
                 ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { w in
-                    Text(w).font(.caption).foregroundStyle(.secondary)
+                    Text(w).font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(days, id: \.self) { day in
                     let inMonth = cal.isDate(day, equalTo: month, toGranularity: .month)
@@ -177,12 +177,12 @@ struct CalendarView: View {
                     Button { selectedDay = day } label: {
                         VStack(spacing: 1) {
                             Text("\(cal.component(.day, from: day))")
-                                .font(.subheadline)
+                                .font(.title3)
                             Text(total > 0 ? "\(total)" : " ")
-                                .font(.system(size: 8))
+                                .font(.system(size: 10))
                                 .foregroundStyle(accent)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(cal.isDate(day, inSameDayAs: selectedDay) ? accent.opacity(0.25) : Color.clear)
@@ -195,7 +195,7 @@ struct CalendarView: View {
             .padding(.horizontal)
             Divider()
             List {
-                Section(header: Text(selectedDay, format: .dateTime.year().month().day())) {
+                Section {
                     let dayRecords = store.records(onDay: selectedDay, calendar: cal)
                     if dayRecords.isEmpty {
                         Text("記録なし").foregroundStyle(.secondary)
@@ -210,6 +210,10 @@ struct CalendarView: View {
                             Text(r.amount.yen)
                         }
                     }
+                } header: {
+                    Text(selectedDay, format: .dateTime.year().month().day())
+                        .font(.headline)
+                        .textCase(nil)
                 }
             }
             .listStyle(.plain)
@@ -372,12 +376,15 @@ struct GoalView: View {
                     Text("目標金額を入れると進み具合が出ます").foregroundStyle(.secondary)
                 }
             }
-            Section("媒体の管理") {
+            Section {
                 ForEach(store.settings.sources, id: \.self) { s in
                     Text(s)
                 }
                 .onDelete { offsets in
                     store.settings.sources.remove(atOffsets: offsets)
+                }
+                .onMove { offsets, destination in
+                    store.settings.sources.move(fromOffsets: offsets, toOffset: destination)
                 }
                 HStack {
                     TextField("新しい媒体（例：ブログ）", text: $newSource)
@@ -389,6 +396,14 @@ struct GoalView: View {
                         newSource = ""
                     }
                 }
+            } header: {
+                HStack {
+                    Text("媒体の管理")
+                    Spacer()
+                    EditButton()
+                }
+            } footer: {
+                Text("「編集」を押すと、ドラッグで並び替え、スワイプで削除できます。並び順は媒体の選択肢にも反映されます。")
             }
         }
         .navigationTitle("目標")
